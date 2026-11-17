@@ -28,6 +28,16 @@
 #include <Core/Result.hpp>
 #include <Core/Stream.hpp>
 
+#include <Platform/Arena.hpp>
+#include <Platform/PlatformDefines.hpp>
+
+#if defined(NBL_PLATFORM_WINDOWS)
+#define NBL_PATH_SEPARATOR '\\'
+#else
+#define NBL_PATH_SEPARATOR '/'
+#endif
+
+
 namespace nbl {
 
 enum class FileOpenFlag : u8 {
@@ -140,60 +150,22 @@ public:
     ~FolderIterator() { _close(); }
 
     bool next(StringView* name);
+    Result rewind();
 
     static Result create(StringView path, FolderIterator* outIterator);
 
 private:
 
-    void _rewind();
     void _close();
+
     void* _mHandle;
 
-public:
-
-    struct Iterator {
-        StringView currentName;
-        FolderIterator* it;
-
-        StringView operator*() {
-            return currentName;
-        }
-
-        Iterator& operator++() {
-            if(!it->next(&currentName)) {
-                currentName = {};
-            }
-            return *this;
-        }
-
-        Iterator operator++(int) {
-            Iterator out = *this;
-            operator++();
-            return out;
-        }
-
-        bool operator!=(const Iterator& other) {
-            return other.it == it && other.currentName == currentName;
-        }
-
-    };
-
-    Iterator begin() {
-        _rewind();
-        Iterator out = {
-            .currentName{},
-            .it = this
-        };
-        out++;
-        return out;
-    }
-
-    Iterator end() {
-        return {
-            .currentName{},
-            .it = this
-        };
-    }
+#if defined(NBL_PLATFORM_WINDOWS) 
+    Span<wchar_t> _mOriginalQuery;
+    StringView _mLastName;
+    bool _bPassedFirst;
+    Arena _mAlloc;
+#endif
 
 };
 

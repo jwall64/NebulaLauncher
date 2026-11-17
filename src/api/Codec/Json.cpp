@@ -177,7 +177,7 @@ nbl::Result nbl::JsonObject::Builder::add(StringView key, JsonElement element) {
 
     return nbl::Result::SUCCESS;
 }
-nbl::Result nbl::JsonObject::Builder::addObject(StringView key, std::function_ref<Result(JsonObject::Builder&)> callback, usize buckets) {
+nbl::Result nbl::JsonObject::Builder::addObject(StringView key, nbl::FunctionRef<Result(JsonObject::Builder&)> callback, usize buckets) {
 
     JsonObject::Entry* entry = nullptr;
     JsonObject obj{};
@@ -194,7 +194,7 @@ nbl::Result nbl::JsonObject::Builder::addObject(StringView key, std::function_re
     return nbl::Result::SUCCESS;
 
 }
-nbl::Result nbl::JsonObject::Builder::addArray(StringView key, std::function_ref<Result(JsonArray::Builder&)> callback) {
+nbl::Result nbl::JsonObject::Builder::addArray(StringView key, nbl::FunctionRef<Result(JsonArray::Builder&)> callback) {
 
     JsonObject::Entry* entry = nullptr;
     JsonArray arr{};
@@ -211,6 +211,9 @@ nbl::Result nbl::JsonObject::Builder::addArray(StringView key, std::function_ref
     return nbl::Result::SUCCESS;
 }
 nbl::Result nbl::JsonObject::Builder::build(nbl::JsonObject* out, usize bucketCount) {
+
+    if(out == nullptr) return nbl::Result::INVALID_ARGUMENT;
+    *out = JsonObject{};
 
     if(_mEntryCount == 0) return nbl::Result::SUCCESS;
     if(bucketCount == 0) {
@@ -277,7 +280,7 @@ nbl::Result nbl::JsonArray::Builder::add(JsonElement element) {
     return nbl::Result::SUCCESS;
 
 }
-nbl::Result nbl::JsonArray::Builder::addObject(std::function_ref<Result(JsonObject::Builder&)> callback) {
+nbl::Result nbl::JsonArray::Builder::addObject(nbl::FunctionRef<Result(JsonObject::Builder&)> callback) {
 
     JsonElement* entry = nullptr;
     JsonObject obj{};
@@ -292,7 +295,7 @@ nbl::Result nbl::JsonArray::Builder::addObject(std::function_ref<Result(JsonObje
     return nbl::Result::SUCCESS;
 
 }
-nbl::Result nbl::JsonArray::Builder::addArray(std::function_ref<Result(JsonArray::Builder&)> callback) {
+nbl::Result nbl::JsonArray::Builder::addArray(nbl::FunctionRef<Result(JsonArray::Builder&)> callback) {
 
     JsonElement* entry = nullptr;
     JsonArray arr{};
@@ -307,6 +310,9 @@ nbl::Result nbl::JsonArray::Builder::addArray(std::function_ref<Result(JsonArray
     return nbl::Result::SUCCESS;
 }
 nbl::Result nbl::JsonArray::Builder::build(nbl::JsonArray* out) {
+
+    if(out == nullptr) return nbl::Result::INVALID_ARGUMENT;
+    *out = JsonArray{};
 
     if(_mElementCount == 0) return nbl::Result::SUCCESS;
 

@@ -100,7 +100,6 @@ Item {
                 color: Theme.colors.text
                 font.family: Theme.font
                 font.pixelSize: parent.height / 2
-                font.weight: 500
                 elide: Text.ElideRight
             }
 
@@ -126,7 +125,7 @@ Item {
                 anchors.fill: parent
                 verticalAlignment: Qt.AlignVCenter
                 horizontalAlignment: Qt.AlignHCenter
-                font.family: Theme.font
+                font.family: Theme.nerdFont
                 font.pixelSize: 20
                 text: ""
                 color: Theme.colors.textDim
@@ -259,7 +258,6 @@ Item {
                                     color: Theme.colors.text
                                     font.family: Theme.font
                                     font.pixelSize: parent.height / 2
-                                    font.weight: 500
                                     elide: Text.ElideRight
                                 }
 
@@ -350,7 +348,6 @@ Item {
                         verticalAlignment: Qt.AlignVCenter
                         font.family: Theme.font
                         font.pixelSize: 16
-                        font.weight: 500
                         text: "+ Add Installation"
                         color: Theme.colors.text
                     }

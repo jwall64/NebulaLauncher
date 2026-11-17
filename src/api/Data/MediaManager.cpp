@@ -49,6 +49,7 @@ nbl::Result nbl::MediaManager::reserveReference(StringView url, ImageClass ic, i
     }
 
     _stmt.bindAll(1, url, devId, ic.index);
+
     return _mConnection.execute(&_stmt, [&](i32 columns, nbl::DataValue* values, const char** names, i64 lastInsertRowId) -> nbl::Result {
         if(columns == 0) return nbl::Result::UNEXPECTED_ERROR;
         *outRefId = values[0].intValue;
@@ -165,7 +166,7 @@ nbl::Result nbl::MediaManager::loadImage(i64 refId, ImageLoadCallback callback, 
             i64 device = values[4].intValue;
 
             return callback({
-                .imageClass = values[5].intValue,
+                .imageClass = static_cast<ImageClass>(values[5].intValue),
                 .isPresent = false,
                 .referenceData = {
                     .imageUrl = url,
@@ -193,7 +194,7 @@ nbl::Result nbl::MediaManager::loadImage(i64 refId, ImageLoadCallback callback, 
             NBL_CHECK(nbl::QoiImageMeta::decodeImageData(qoiData, meta, imageSpan));
 
             return callback({
-                .imageClass = values[5].intValue,
+                .imageClass = static_cast<ImageClass>(values[5].intValue),
                 .isPresent = true,
                 .imageData = {
                     .pixels = imageSpan,
@@ -262,6 +263,7 @@ nbl::Result nbl::MediaManager::create(StringView dbPath, i64 deviceId, MediaMana
         NBL_CHECK(DatabaseConnection::open(dbPath, &outManager->_mLoadConnections[i]));
     }
 
+    NBL_CHECK(nbl::Mutex::create(&outManager->_mMutex));
     NBL_CHECK(nbl::Mutex::create(&outManager->_mLoadMutex));
     NBL_CHECK(nbl::Condition::create(&outManager->_mLoadCondition));
 

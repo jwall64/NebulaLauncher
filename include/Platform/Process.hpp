@@ -29,6 +29,10 @@
 #include <Core/Result.hpp>
 #include <Core/Span.hpp>
 
+
+#include <Platform/PlatformDefines.hpp>
+
+
 namespace nbl {
 
 StringView getHostName();
@@ -122,7 +126,7 @@ struct ProcessCreateOptions {
     ProcessOutputMode outputMode;
     StringView outputRedirectFile;
     StringView workingDir;
-    bool killOnParentExit;
+    bool killOnClose;
     Span<EnvVar> environment;
 };
 
@@ -134,7 +138,7 @@ public:
 
     ProcessHandle() = default;
     ProcessHandle(const ProcessHandle& other) = delete;
-    ProcessHandle(ProcessHandle&& other) :
+    ProcessHandle(ProcessHandle&& other) noexcept :
         _pHandle(other._pHandle),
         _pOutputHandle(other._pOutputHandle)
     { 
@@ -145,7 +149,7 @@ public:
     ~ProcessHandle();
 
     ProcessHandle& operator=(const ProcessHandle& other) = delete;
-    ProcessHandle& operator=(ProcessHandle&& other) {
+    ProcessHandle& operator=(ProcessHandle&& other) noexcept {
 
         if(&other == this) return *this;
 
@@ -216,8 +220,13 @@ public:
     static Result fromPid(i32 pid, ProcessHandle* outHandle);
 
 private:
+
     void* _pHandle;
     void* _pOutputHandle;
+    bool _bKillOnClose;
+#if defined(NBL_PLATFORM_WINDOWS)
+    void* _pJobHandle;
+#endif
 };
 
 }

@@ -30,7 +30,7 @@
 #include <Core/Optional.hpp>
 #include <Codec/Json.hpp>
 #include <Platform/Logging.hpp>
-#include <functional>
+#include <Core/FunctionRef.hpp>
 
 namespace nbl {
 
@@ -128,12 +128,12 @@ inline Result write(DataValue value, Writer writer) {
 /**
  * A callback called with untyped data from the database. The values might be numbers or null, but have all been cast to strings. 
  */
-typedef std::function_ref<Result(i32,const char**,const char**,i64)> DatabaseCallback;
+typedef nbl::FunctionRef<Result(i32,const char**,const char**,i64)> DatabaseCallback;
 
 /**
  * A callback called with typed data from the database.
  */
-typedef std::function_ref<Result(i32,DataValue*,const char**,i64)> TypedDatabaseCallback; 
+typedef nbl::FunctionRef<Result(i32,DataValue*,const char**,i64)> TypedDatabaseCallback; 
 
 
 class DatabaseConnection;
@@ -147,7 +147,10 @@ public:
     /**
     * \brief Default constructor that creates an empty, invalid prepared statement
     */
-    PreparedStatement() = default;
+    PreparedStatement() :
+        _pConnectionHandle(nullptr),
+        _pHandle(nullptr)
+    { }
 
     /**
      * \brief Destructor. Frees the underlying data allocated with the statement 
@@ -282,7 +285,11 @@ public:
     /**
      * \brief Contstructor that creates a unconnected "connection"
      */
-    DatabaseConnection() = default;
+    DatabaseConnection() :
+        _mArena{},
+        _pHandle(nullptr),
+        _mTransactionDepth(0)
+    { };
 
     /**
      * \brief Destructor that frees all data related to the database connection, if any

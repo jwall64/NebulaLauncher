@@ -30,6 +30,7 @@
 #include <Data/Database.hpp>
 #include <Network/HttpClient.hpp>
 #include <Platform/Allocator.hpp>
+#include <Platform/Time.hpp>
 #include <Utility/StringBuilder.hpp>
 #include <Plugin/Field.hpp>
 #include <Plugin/PluginInitializer.hpp>
@@ -37,7 +38,6 @@
 #include <Plugin/AccountProvider.hpp>
 
 #include "Constants.hpp"
-#include "Platform/Time.hpp"
 #include "Utility.hpp"
 #include "Profile.hpp"
 
@@ -181,7 +181,7 @@ nbl::Result _updateAchievementState(nbl::PluginContext* context, const nbl::Game
 
         NBL_CHECK(nbl::DatabaseConnection::open(_db_path, &conn));
 
-        nbl::PreparedStatement mapGameStmt;
+        nbl::PreparedStatement mapGameStmt{};
         NBL_CHECK(conn.prepare("SELECT game.id FROM game JOIN game_mapping ON game_mapping.game_id = game.id WHERE game_mapping.igdb_id = ?1;", &mapGameStmt));
 
         mapGameStmt.bindStringOrNull(1, externalId);
@@ -228,7 +228,7 @@ nbl::Result _updateAchievementState(nbl::PluginContext* context, const nbl::Game
             NBL_CHECK(nbl::DatabaseConnection::open(_db_path, &conn));
         }
 
-        nbl::PreparedStatement getSubsetsStmt;
+        nbl::PreparedStatement getSubsetsStmt{};
         NBL_CHECK(conn.prepare("SELECT subset.id, subset.name FROM subset_parent JOIN subset ON subset_parent.subset_id = subset.id WHERE subset_parent.game_id = ?1 LIMIT 15;", &getSubsetsStmt));
         NBL_CHECK(getSubsetsStmt.bindInt(1, gameId));
 
@@ -463,7 +463,7 @@ nbl::AchievementProvider _achProvider {
 }
 
 
-extern "C" i32 initPlugin(nbl::PluginInitContext* context) {  
+extern "C" i32 NBL_EXPORT initPlugin(nbl::PluginInitContext* context) {
 
 
     nbl::log(nbl::LogLevel::INFO, "Initializing RetroAchievements plugin...");
@@ -472,7 +472,7 @@ extern "C" i32 initPlugin(nbl::PluginInitContext* context) {
 
     NBL_CHECK(nbl::HttpClient::create(1, 1, 0, 0, &_httpClient));
 
-    nbl::StringBuilder(&_localAlloc).append(context->installFolder()).append("/ra.db").buildNullTerminated(&_db_path);
+    nbl::StringBuilder(&_localAlloc).append(context->installFolder()).append(NBL_PATH_SEPARATOR).append("ra.db").buildNullTerminated(&_db_path);
     usize padding = nbl::alignUp(_localAlloc.index(), 8);
     if(padding > 0) {
         _localAlloc.push(padding, nullptr);

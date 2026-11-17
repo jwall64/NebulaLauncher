@@ -62,9 +62,9 @@ public:
         return pop(this->index() - index);
     }
 
-    inline Result popToPtr(void* ptr) {
+    inline Result popToPtr(const void* ptr) {
         if(ptr < begin() || ptr >= end()) return nbl::Result::INVALID_ARGUMENT; 
-        usize amount = static_cast<u8*>(end()) - static_cast<u8*>(ptr);
+        usize amount = static_cast<u8*>(end()) - static_cast<const u8*>(ptr);
         return pop(amount);
     }
 
@@ -171,7 +171,8 @@ public:
 
     InPlaceAllocator(void* buffer, usize capacity) : 
         _pData(buffer),
-        _mCapacity(capacity)
+        _mCapacity(capacity),
+        _mIndex(0)
     { }
 
     inline void* begin() const noexcept override { return _pData; }

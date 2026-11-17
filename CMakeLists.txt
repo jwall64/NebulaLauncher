@@ -15,8 +15,10 @@
 cmake_minimum_required(VERSION 4.0)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(CMAKE_CXX_STANDARD 26)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 project(Nebula LANGUAGES C CXX)
 
@@ -46,20 +48,38 @@ CPMAddPackage(
         "BUILD_GMOCK OFF"
 )
 
+include(cmake/SQLite3.cmake)
+include(cmake/OpenSSL.cmake)
+
+set(NBL_CURL_OPTIONS 
+    "BUILD_CURL_EXE OFF" 
+    "BUILD_SHARED_LIBS OFF" 
+    "BUILD_EXAMPLES OFF"
+    "BUILD_TESTING OFF"
+    "BUILD_LIBCURL_DOCS OFF"
+    "BUILD_MISC_DOCS OFF"
+    "CMAKE_POSITION_INDEPENDENT_CODE ON"
+)
+
+if(WIN32)
+    list(APPEND NBL_CURL_OPTIONS 
+        "CURL_USE_LIBPSL OFF"
+        "CURL_USE_OPENSSL OFF" 
+        "CURL_USE_SCHANNEL ON" 
+    )
+else()
+    list(APPEND NBL_CURL_OPTIONS 
+        "CURL_USE_OPENSSL ON" 
+    )
+endif()
+
 CPMAddPackage(
     NAME curl
     GIT_REPOSITORY "https://github.com/curl/curl"
     GIT_TAG "curl-8_20_0"
-    OPTIONS
-        "BUILD_CURL_EXE OFF"
-        "BUILD_SHARED_LIBS OFF"
-        "CMAKE_USE_OPENSSL ON"
-        "CMAKE_POSITION_INDEPENDENT_CODE ON"
+    OPTIONS ${NBL_CURL_OPTIONS}
 )
 
-find_package(OpenSSL REQUIRED)
-
-include(cmake/SQLite3.cmake)
 
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
@@ -70,9 +90,9 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 # Targets
 #
 
-if(WIN32)
-    set(CMAKE_EXE_LINKER_FLAGS_DEBUG "${CMAKE_EXE_LINKER_FLAGS_DEBUG} /Entry:WinMainCRTStartup")
-    set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} /Subsystem:Windows")
+if(MSVC)
+    set(CMAKE_EXE_LINKER_FLAGS_DEBUG "${CMAKE_EXE_LINKER_FLAGS_DEBUG} /Subsystem:Console /Entry:mainCRTStartup")
+    set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} /Subsystem:Windows /Entry:mainCRTStartup")
 endif()
 
 set(NBL_SRC_DIR ${NBL_ROOT_DIR}/src)
@@ -89,6 +109,15 @@ target_link_libraries(Nebula_Api PRIVATE CURL::libcurl)
 target_link_libraries(Nebula_Api PRIVATE OpenSSL::Crypto)
 target_link_libraries(Nebula_Api PRIVATE SQLite3::SQLite3)
 
+if(WIN32)
+    set_target_properties(Nebula_Api PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+    target_link_libraries(Nebula_Api PUBLIC
+        synchronization
+        ws2_32
+        bcrypt
+    )
+endif()
+
 if(NBL_ENABLE_ASAN)
     if(MSVC)
         target_compile_options(Nebula_Api PUBLIC /fsanitize=address)
@@ -98,12 +127,23 @@ if(NBL_ENABLE_ASAN)
     endif()
 endif()
 
+install(TARGETS Nebula_Api
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+)
+
 
 file(GLOB_RECURSE NBL_WRAPPER_SOURCES ${NBL_SRC_DIR}/wrapper/**.cpp)
 
 add_executable(Nebula_Wrapper ${NBL_WRAPPER_SOURCES})
 target_include_directories(Nebula_Wrapper PRIVATE ${NBL_SRC_DIR}/wrapper)
 target_link_libraries(Nebula_Wrapper PRIVATE Nebula_Api)
+
+install(TARGETS Nebula_Wrapper
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+
 
 if(${NBL_BUILD_TEST_PLUGIN}) 
 
@@ -113,6 +153,7 @@ if(${NBL_BUILD_TEST_PLUGIN})
     set_target_properties(Nebula_TestPlugin PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/test_plugin"
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/test_plugin"
+        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/test_plugin"
         PREFIX ""
         OUTPUT_NAME "plugin"
     )
@@ -123,6 +164,14 @@ if(${NBL_BUILD_TEST_PLUGIN})
         COMMAND ${CMAKE_COMMAND} -E copy "${NBL_SRC_DIR}/test_plugin/plugin.json" "${CMAKE_BINARY_DIR}/bin/plugins/test_plugin"
         VERBATIM
     )
+    
+    install(TARGETS Nebula_TestPlugin
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/plugins/test
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    )
+    install(FILES "${NBL_SRC_DIR}/test_plugin/plugin.json" 
+            DESTINATION "${CMAKE_INSTALL_BINDIR}/plugins/test")
 
 endif()
 
@@ -134,6 +183,7 @@ if(${NBL_BUILD_SGDB_PLUGIN})
     set_target_properties(Nebula_SgdbPlugin PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/sgdb"
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/sgdb"
+        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/sgdb"
         PREFIX ""
         OUTPUT_NAME "plugin"
     )
@@ -144,6 +194,13 @@ if(${NBL_BUILD_SGDB_PLUGIN})
         COMMAND ${CMAKE_COMMAND} -E copy "${NBL_SRC_DIR}/plugin_sgdb/plugin.json" "${CMAKE_BINARY_DIR}/bin/plugins/sgdb"
         VERBATIM
     )
+    install(TARGETS Nebula_SgdbPlugin
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/plugins/sgdb
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    )
+    install(FILES "${NBL_SRC_DIR}/plugin_sgdb/plugin.json" 
+            DESTINATION "${CMAKE_INSTALL_BINDIR}/plugins/sgdb")
 endif()
 
 if(${NBL_BUILD_IGDB_PLUGIN}) 
@@ -154,6 +211,7 @@ if(${NBL_BUILD_IGDB_PLUGIN})
     set_target_properties(Nebula_IgdbPlugin PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/igdb"
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/igdb"
+        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/igdb"
         PREFIX ""
         OUTPUT_NAME "plugin"
     )
@@ -164,7 +222,14 @@ if(${NBL_BUILD_IGDB_PLUGIN})
         COMMAND ${CMAKE_COMMAND} -E copy "${NBL_SRC_DIR}/plugin_igdb/plugin.json" "${CMAKE_BINARY_DIR}/bin/plugins/igdb"
         VERBATIM
     )
-
+    
+    install(TARGETS Nebula_IgdbPlugin
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/plugins/igdb
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    )
+    install(FILES "${NBL_SRC_DIR}/plugin_igdb/plugin.json" 
+            DESTINATION "${CMAKE_INSTALL_BINDIR}/plugins/igdb")
 endif()
 
 
@@ -176,6 +241,7 @@ if(${NBL_BUILD_RA_PLUGIN})
     set_target_properties(Nebula_RaPlugin PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/retroachievements"
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/retroachievements"
+        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/retroachievements"
         PREFIX ""
         OUTPUT_NAME "plugin"
     )
@@ -189,6 +255,14 @@ if(${NBL_BUILD_RA_PLUGIN})
             "${CMAKE_BINARY_DIR}/bin/plugins/retroachievements"
         VERBATIM
     )
+    
+    install(TARGETS Nebula_RaPlugin
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/plugins/retroachievements
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    )
+    install(FILES "${NBL_SRC_DIR}/plugin_retroachievements/plugin.json" 
+            DESTINATION "${CMAKE_INSTALL_BINDIR}/plugins/retroachievements")
 endif()
 
 
@@ -200,6 +274,7 @@ if(${NBL_BUILD_MINECRAFT_PLUGIN})
     set_target_properties(Nebula_MinecraftPlugin PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/minecraft"
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/minecraft"
+        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/minecraft"
         PREFIX ""
         OUTPUT_NAME "plugin"
     )
@@ -210,7 +285,14 @@ if(${NBL_BUILD_MINECRAFT_PLUGIN})
         COMMAND ${CMAKE_COMMAND} -E copy "${NBL_SRC_DIR}/plugin_minecraft/plugin.json" "${CMAKE_BINARY_DIR}/bin/plugins/minecraft"
         VERBATIM
     )
-
+    
+    install(TARGETS Nebula_MinecraftPlugin
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/plugins/minecraft
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    )
+    install(FILES "${NBL_SRC_DIR}/plugin_minecraft/plugin.json" 
+            DESTINATION "${CMAKE_INSTALL_BINDIR}/plugins/minecraft")
 endif()
 
 if(${NBL_BUILD_STEAM_PLUGIN}) 
@@ -233,6 +315,7 @@ if(${NBL_BUILD_STEAM_PLUGIN})
     set_target_properties(Nebula_SteamAchievementClient PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/steam"
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/steam"
+        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/steam"
         PREFIX ""
         OUTPUT_NAME "AchievementClient"
     )
@@ -244,6 +327,7 @@ if(${NBL_BUILD_STEAM_PLUGIN})
     set_target_properties(Nebula_SteamPlugin PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/steam"
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/steam"
+        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/plugins/steam"
         PREFIX ""
         OUTPUT_NAME "plugin"
     )
@@ -254,7 +338,14 @@ if(${NBL_BUILD_STEAM_PLUGIN})
         COMMAND ${CMAKE_COMMAND} -E copy "${NBL_SRC_DIR}/plugin_steam/plugin.json" "${CMAKE_BINARY_DIR}/bin/plugins/steam"
         VERBATIM
     )
-
+    
+    install(TARGETS Nebula_SteamPlugin
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/plugins/steam
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    )
+    install(FILES "${NBL_SRC_DIR}/plugin_steam/plugin.json" 
+            DESTINATION "${CMAKE_INSTALL_BINDIR}/plugins/steam")
 endif()
 
 
