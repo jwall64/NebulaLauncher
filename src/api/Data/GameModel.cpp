@@ -173,13 +173,14 @@ nbl::Result nbl::Game::lookup(DatabaseConnection *connection, const Filter& meta
     usize sortOrderIndex = static_cast<usize>(criteria.sortOrder);
 
     bool hasTags = criteria.tags.length() > 0 || criteria.excludedTags.length() > 0;
+    bool hasTitleFilter = !criteria.titleFilter.empty();
 
-    usize statementIndex = (sortByIndex * 2 + sortOrderIndex) + (16 * hasTags);
-    if(statementIndex >= 32) {
+    usize statementIndex = (sortByIndex * 2 + sortOrderIndex) + (16 * hasTags) + (32 * hasTitleFilter);
+    if(statementIndex >= 64) {
         return nbl::Result::INVALID_ARGUMENT;
     }
 
-    static nbl::PreparedStatement _lookupGamesStmts[32];
+    static nbl::PreparedStatement _lookupGamesStmts[64];
     nbl::PreparedStatement& lookupGamesStmt = _lookupGamesStmts[statementIndex];
 
     if(!lookupGamesStmt.isValid(connection)) {
@@ -221,7 +222,7 @@ excluded_tags AS (
 	SELECT descendantId as tId
 	FROM tag_closure
 	WHERE NOT ?2 IS NULL
-	  AND tag_closure.ancestorId IN (SELECT tId FROM tag WHERE name IN (SELECT value FROM json_each(?2)))
+	  AND tag_closure.ancestorId IN (SELECT value FROM json_each(?2))
 ))";    
         StringView _stmtSelect = R"(
 SELECT DISTINCT
@@ -432,7 +433,7 @@ LEFT JOIN set_sizes ON set_sizes.setId = matching_sets.setId)");
         
         NBL_CHECK(lookupGamesStmt.bindAll(3, 
             criteria.minReleaseDate, 
-            criteria.maxReleaseDate, 
+            maxReleaseDate, 
             criteria.minRating, 
             criteria.maxRating, 
             criteria.titleFilter, 

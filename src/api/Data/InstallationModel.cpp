@@ -201,12 +201,14 @@ nbl::Result nbl::Installation::lookup(
         InstallationLookupCallback callback) {
 
 
-    const SearchCriteria& criteria = meta.criteria;
-    
+    const SearchCriteria& criteria = meta.criteria;    
 
-    static nbl::PreparedStatement _stmts[16];
+    static nbl::PreparedStatement _stmts[32]{};
 
-    usize index = static_cast<usize>(criteria.sortBy) * 2 + static_cast<usize>(criteria.sortOrder);
+    usize index = 
+        (static_cast<usize>(criteria.sortBy) * 2) 
+        + static_cast<usize>(criteria.sortOrder)
+        + (16 * criteria.titleFilter.empty());
     if(index >= 16) {
         return nbl::Result::INVALID_ARGUMENT;
     }
@@ -253,7 +255,7 @@ excluded_tags AS (
 	SELECT descendantId AS tId
 	FROM tag_closure
 	WHERE NOT ?2 IS NULL
-	  AND tag_closure.ancestorId IN (SELECT tId FROM tag WHERE name IN (SELECT value FROM json_each(?2)))
+	  AND tag_closure.ancestorId IN (SELECT value FROM json_each(?2))
 ),
 achievements AS (
 	SELECT game.gId, aId, (dateUnlocked > 0) AS unlocked
