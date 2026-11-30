@@ -236,7 +236,7 @@ Item {
                                     text: notif.title
                                     font.family: Theme.font
                                     font.pixelSize: 16
-                                    font.bold: true
+                                    font.variableAxes: { "wght": 700 }
                                     elide: Text.ElideRight
                                     color: Theme.colors.blackOrWhite(notif.color)
                                 }

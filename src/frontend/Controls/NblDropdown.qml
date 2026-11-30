@@ -118,7 +118,7 @@ Item {
                 text: root.label
                 font.family: Theme.font
                 font.pixelSize: 16
-                font.bold: root.bold
+                font.variableAxes: { "wght": root.bold ? 700 : 500 }
                 color: Theme.colors.text
             }
         }

@@ -30,6 +30,7 @@
 #include <Core/Assert.hpp>
 #include <Platform/Logging.hpp>
 #include <Platform/Pool.hpp>
+#include <Platform/Mutex.hpp>
 
 #include <pthread.h>
 #include <atomic>

@@ -72,7 +72,7 @@ Item {
                         text: "Results for: " + root.query 
                         font.family: Theme.font
                         font.pixelSize: 20
-                        font.bold: true
+                        font.variableAxes: { "wght": 700 }
                         color: Theme.colors.text
                     }
                 }

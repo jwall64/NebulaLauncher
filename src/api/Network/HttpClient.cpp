@@ -212,12 +212,9 @@ nbl::Result nbl::HttpClient::_setupConnection(StringView url, _ActiveRequest* re
 
     if(postData.hasValue()) {
 
-        curl_easy_setopt(easyHandle, CURLOPT_COPYPOSTFIELDS, 1L);
         StringView postStr = *postData;
-        if(!postStr.nullTerminated()) {
-            NBL_CHECK(nbl::StringBuilder::nullTerminate(postStr, &postStr, &frame));
-        }
-        curl_easy_setopt(easyHandle, CURLOPT_POSTFIELDS, postStr.data());
+        curl_easy_setopt(easyHandle, CURLOPT_POSTFIELDSIZE, postStr.length());
+        curl_easy_setopt(easyHandle, CURLOPT_COPYPOSTFIELDS, postStr.data());
     }
 
     if(options.headers.length() > 0) {
