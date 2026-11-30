@@ -24,6 +24,7 @@
 #pragma once
 
 #include <Core/Types.hpp>
+#include <Core/Enum.hpp>
 #include <Core/String.hpp>
 #include <Codec/Json.hpp>
 #include <Platform/Allocator.hpp>
@@ -50,7 +51,7 @@ enum class FieldType : u8 {
 };
 
 // Affects how fields are saved, loaded, and displayed
-enum class FieldFlag : u64 {
+NBL_BITWISE_ENUM(FieldFlag, FieldFlags) {
 
     HIDDEN = 0x1,                   // This field will not be visible in the UI
     SECRET = 0x2,                   // TODO: This field's value will be encrypted. The key should be placed in secret storage. Unimplemented because it breaks portability, and I'd need a way to let users import keys. (Just make them input a password? PBES2?)
@@ -65,26 +66,6 @@ enum class FieldFlag : u64 {
 
     HORIZONTAL = 0x200              // Struct field inputs will be placed left-to-right instead of top-to-bottom
 };
-
-
-typedef u64 FieldFlags;
-
-inline FieldFlags operator|(FieldFlag flag, FieldFlag other) { return static_cast<u64>(flag) | static_cast<u8>(other); }
-inline FieldFlags operator|(FieldFlag flag, FieldFlags other) { return static_cast<u64>(flag) | other; }
-inline FieldFlags operator|(FieldFlags other, FieldFlag flag) { return static_cast<u64>(flag) | other; }
-
-inline FieldFlags operator|=(FieldFlag& flag, FieldFlag other) { return static_cast<u64>(flag) | static_cast<u8>(other); }
-inline FieldFlags operator|=(FieldFlag& flag, FieldFlags other) { return static_cast<u64>(flag) | other; }
-inline FieldFlags operator|=(FieldFlags& other, FieldFlag flag) { return static_cast<u64>(flag) | other; }
-
-inline FieldFlags operator&(FieldFlag flag, FieldFlag other) { return static_cast<u64>(flag) & static_cast<u8>(other); }
-inline FieldFlags operator&(FieldFlag flag, FieldFlags other) { return static_cast<u64>(flag) & other; }
-inline FieldFlags operator&(FieldFlags other, FieldFlag flag) { return static_cast<u64>(flag) & other; }
-
-inline FieldFlags operator&=(FieldFlag& flag, FieldFlag other) { return static_cast<u64>(flag) | static_cast<u8>(other); }
-inline FieldFlags operator&=(FieldFlag& flag, FieldFlags other) { return static_cast<u64>(flag) & other; }
-inline FieldFlags operator&=(FieldFlags& other, FieldFlag flag) { return static_cast<u64>(flag) & other; }
-
 
 struct FieldValue {
     union {

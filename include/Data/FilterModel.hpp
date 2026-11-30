@@ -17,10 +17,11 @@
 #pragma once
 
 #include <Data/Common.hpp>
+#include "Core/Enum.hpp"
 
 namespace nbl {
 
-enum class FilterFlag : u64 {
+NBL_BITWISE_ENUM(FilterFlag, FilterFlags) {
     MULTI_LINE = 0x1,
     SHOW_TITLES = 0x2,
     USE_ICONS = 0x4,
@@ -30,20 +31,6 @@ enum class FilterFlag : u64 {
     SHOW_FILTER_INFO = 0x40,
     IMAGE_ICON = 0x80
 };
-typedef u64 FilterFlags;
-
-
-inline FilterFlags operator&(FilterFlag flag, FilterFlag other) { return static_cast<FilterFlags>(flag) & static_cast<FilterFlags>(other); }
-inline FilterFlags operator&(FilterFlag flag, FilterFlags other) { return static_cast<FilterFlags>(flag) & other; }
-inline FilterFlags operator&(FilterFlags other, FilterFlag flag) { return static_cast<FilterFlags>(flag) & other; }
-
-inline FilterFlags& operator&=(FilterFlags& flags, FilterFlag other) { flags = flags & other; return flags; }
-
-inline FilterFlags operator|(FilterFlag flag, FilterFlag other) { return static_cast<FilterFlags>(flag) | static_cast<FilterFlags>(other); }
-inline FilterFlags operator|(FilterFlag flag, FilterFlags other) { return static_cast<FilterFlags>(flag) | other; }
-inline FilterFlags operator|(FilterFlags other, FilterFlag flag) { return static_cast<FilterFlags>(flag) | other; }
-
-inline FilterFlags& operator|=(FilterFlags& flags, FilterFlag other) { flags = flags | other; return flags; }
 
 
 struct Filter;
@@ -72,8 +59,5 @@ struct Filter {
     static Result enumerateForTab(DatabaseConnection* connection, i64 tabId, u64 offset, u64 limit, FilterCallback callback);
 
 };
-
-
-
 
 }

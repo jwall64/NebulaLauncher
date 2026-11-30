@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include <Core/Enum.hpp>
 #include <Data/Database.hpp>
 
 namespace nbl {
@@ -33,24 +34,10 @@ enum class OnlineAccountStatus : u8 {
     EXPIRED
 };
 
-enum class OnlineAccountFlag : u64 {
+NBL_BITWISE_ENUM(OnlineAccountFlag, OnlineAccountFlags) {
     IMAGE_ICON = 0x1,
     ICON_NEAREST_SCALING = 0x2
 };
-typedef u64 OnlineAccountFlags;
-
-
-inline OnlineAccountFlags operator&(OnlineAccountFlag flag, OnlineAccountFlag other) { return static_cast<OnlineAccountFlags>(flag) & static_cast<OnlineAccountFlags>(other); }
-inline OnlineAccountFlags operator&(OnlineAccountFlag flag, OnlineAccountFlags other) { return static_cast<OnlineAccountFlags>(flag) & other; }
-inline OnlineAccountFlags operator&(OnlineAccountFlags other, OnlineAccountFlag flag) { return static_cast<OnlineAccountFlags>(flag) & other; }
-
-inline OnlineAccountFlags& operator&=(OnlineAccountFlags& flags, OnlineAccountFlag other) { flags = flags & other; return flags; }
-
-inline OnlineAccountFlags operator|(OnlineAccountFlag flag, OnlineAccountFlag other) { return static_cast<OnlineAccountFlags>(flag) | static_cast<OnlineAccountFlags>(other); }
-inline OnlineAccountFlags operator|(OnlineAccountFlag flag, OnlineAccountFlags other) { return static_cast<OnlineAccountFlags>(flag) | other; }
-inline OnlineAccountFlags operator|(OnlineAccountFlags other, OnlineAccountFlag flag) { return static_cast<OnlineAccountFlags>(flag) | other; }
-
-inline OnlineAccountFlags& operator|=(OnlineAccountFlags& flags, OnlineAccountFlag other) { flags = flags | other; return flags; }
 
 
 struct OnlineAccount;

@@ -16,30 +16,16 @@
 
 #pragma once
 
+#include <Core/Enum.hpp>
 #include <Data/Common.hpp>
 
 namespace nbl {
 
-enum class TabFlag : u64 {
+NBL_BITWISE_ENUM(TabFlag, TabFlags) {
     COLORIZE_ICON = 0x1,
     HIDDEN = 0x2,
     IMAGE_ICON = 0x4,
 };
-
-typedef u64 TabFlags;
-
-inline TabFlags operator|(TabFlag flag, TabFlag other) { return static_cast<u8>(flag) | static_cast<u8>(other); }
-inline TabFlags operator|(TabFlag flag, TabFlags other) { return static_cast<u8>(flag) | other; }
-inline TabFlags operator|(TabFlags other, TabFlag flag) { return static_cast<u8>(flag) | other; }
-
-inline TabFlags& operator|=(TabFlags& flags, TabFlag other) { flags = flags | other; return flags; }
-
-inline TabFlags operator&(TabFlag flag, TabFlag other) { return static_cast<u8>(flag) & static_cast<u8>(other); }
-inline TabFlags operator&(TabFlag flag, TabFlags other) { return static_cast<u8>(flag) & other; }
-inline TabFlags operator&(TabFlags other, TabFlag flag) { return static_cast<u8>(flag) & other; }
-
-inline TabFlags& operator&=(TabFlags& flags, TabFlag other) { flags = flags | other; return flags; }
-
 
 struct Tab;
 typedef nbl::FunctionRef<Result(const Tab&)> TabCallback;

@@ -24,6 +24,7 @@
 #pragma once
 
 #include <Core/Types.hpp>
+#include <Core/Enum.hpp>
 #include <Core/String.hpp>
 #include <Data/Database.hpp>
 #include <Data/Common.hpp>
@@ -49,27 +50,13 @@ enum class AchievementProviderStatus : u32 {
 };
 
 
-enum class AchievementFlag : u8 {
+NBL_TYPED_BITWISE_ENUM(AchievementFlag, AchievementFlags, u8) {
     PROGRESSION = 0b001,   // This achievement is required to beat the game
     WIN_CONDITION = 0b010, // Unlocking this achievement is the same as beating the game
     SPOILER = 0b100,       // This achievement's title and/or description would spoil the story for a new player
     MISSABLE = 0b1000,     // It is possible to put your save file in a state in which this achievement is no longer obtainable without restarting
     STALE = 0b10000000     // Used to easily identify achivements which have been removed from a set without iterating over all of them.
 };
-typedef u8 AchievementFlags;
-
-
-inline AchievementFlags operator|(AchievementFlag flag, AchievementFlag other) { return static_cast<u8>(flag) | static_cast<u8>(other); }
-inline AchievementFlags operator|(AchievementFlag flag, AchievementFlags other) { return static_cast<u8>(flag) | other; }
-inline AchievementFlags operator|(AchievementFlags other, AchievementFlag flag) { return static_cast<u8>(flag) | other; }
-
-inline AchievementFlags& operator|=(AchievementFlags& flags, AchievementFlag other) { flags = flags | other; return flags; }
-
-inline AchievementFlags operator&(AchievementFlag flag, AchievementFlag other) { return static_cast<u8>(flag) & static_cast<u8>(other); }
-inline AchievementFlags operator&(AchievementFlag flag, AchievementFlags other) { return static_cast<u8>(flag) & other; }
-inline AchievementFlags operator&(AchievementFlags other, AchievementFlag flag) { return static_cast<u8>(flag) & other; }
-
-inline AchievementFlags& operator&=(AchievementFlags& flags, AchievementFlag other) { flags = flags | other; return flags; }
 
 
 struct Achievement;

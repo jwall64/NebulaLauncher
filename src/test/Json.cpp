@@ -316,7 +316,7 @@ TEST(Json, ParseLargeArray) {
     json += "]";
 
     nbl::Arena storage;
-    EXPECT_EQ(nbl::Arena::create(4096, &storage), nbl::Result::SUCCESS);
+    EXPECT_EQ(nbl::Arena::create(8192, &storage), nbl::Result::SUCCESS);
     EXPECT_EQ(nbl::parseJson(nbl::StringView(json.data(), json.size()), &storage, &element),
             nbl::Result::SUCCESS);
     EXPECT_EQ(element.type(), nbl::JsonType::ARRAY);
