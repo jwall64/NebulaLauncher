@@ -32,66 +32,18 @@
 #include <Platform/Mutex.hpp>
 #include <Platform/File.hpp>
 #include <Utility/StringBuilder.hpp>
+#include <Core/Enum.hpp>
 
 #include <atomic>
 
 namespace nbl {
 
 
-enum class HttpClientFlag : u32 {
+NBL_BITWISE_ENUM(HttpClientFlag, HttpClientFlags) {
     REFERENCE_FILE_PATHS = 0b0001,
     CREATE_FILE_PARENTS = 0b0010,
+    REFERENCE_POST_DATA = 0b0100
 };
-typedef u32 HttpClientFlags;
-
-inline HttpClientFlags operator&(HttpClientFlag flag, HttpClientFlag other) {
-    return static_cast<u8>(flag) & static_cast<u8>(other);
-}
-
-inline HttpClientFlags operator&(HttpClientFlags existing, HttpClientFlag flag) {
-    return static_cast<u8>(flag) & existing;
-}
-
-inline HttpClientFlags operator&(HttpClientFlag flag, HttpClientFlags existing) {
-    return static_cast<u8>(flag) & existing;
-}
-
-inline HttpClientFlags operator&=(HttpClientFlag& flag, HttpClientFlag other) {
-    return static_cast<u8>(flag) & static_cast<u8>(other);
-}
-
-inline HttpClientFlags operator&=(HttpClientFlags& existing, HttpClientFlag flag) {
-    return static_cast<u8>(flag) & existing;
-}
-
-inline HttpClientFlags operator&=(HttpClientFlag& flag, HttpClientFlags existing) {
-    return static_cast<u8>(flag) & existing;
-}
-
-inline HttpClientFlags operator|(HttpClientFlag flag, HttpClientFlag other) {
-    return static_cast<u8>(flag) | static_cast<u8>(other);
-}
-
-inline HttpClientFlags operator|(HttpClientFlag flag, HttpClientFlags existing) {
-    return static_cast<u8>(flag) | existing;
-}
-
-inline HttpClientFlags operator|(HttpClientFlags existing, HttpClientFlag flag) {
-    return static_cast<u8>(flag) | existing;
-}
-
-inline HttpClientFlags operator|=(HttpClientFlag& flag, HttpClientFlag other) {
-    return static_cast<u8>(flag) | static_cast<u8>(other);
-}
-
-inline HttpClientFlags operator|=(HttpClientFlag& flag, HttpClientFlags existing) {
-    return static_cast<u8>(flag) | existing;
-}
-
-inline HttpClientFlags operator|=(HttpClientFlags& existing, HttpClientFlag flag) {
-    return static_cast<u8>(flag) | existing;
-}
-
 
 struct HttpHeader {
     StringView name;

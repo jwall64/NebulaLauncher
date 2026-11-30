@@ -213,8 +213,19 @@ nbl::Result nbl::HttpClient::_setupConnection(StringView url, _ActiveRequest* re
     if(postData.hasValue()) {
 
         StringView postStr = *postData;
-        curl_easy_setopt(easyHandle, CURLOPT_POSTFIELDSIZE, postStr.length());
-        curl_easy_setopt(easyHandle, CURLOPT_COPYPOSTFIELDS, postStr.data());
+
+        if(postStr.length() > 2U * 1024 * 1024 * 1024) {
+            curl_easy_setopt(easyHandle, CURLOPT_POSTFIELDSIZE_LARGE, static_cast<curl_off_t>(postStr.length()));
+        } else {
+            curl_easy_setopt(easyHandle, CURLOPT_POSTFIELDSIZE, static_cast<long>(postStr.length()));
+        }
+
+        if(_mFlags & HttpClientFlag::REFERENCE_POST_DATA) {
+            curl_easy_setopt(easyHandle, CURLOPT_POSTFIELDS, postStr.data());
+        } else {
+            StringBuilder(&_mPaths).append(postStr).build(&postStr);
+            curl_easy_setopt(easyHandle, CURLOPT_POSTFIELDS, postStr.data());
+        }
     }
 
     if(options.headers.length() > 0) {
@@ -278,6 +289,16 @@ nbl::Result nbl::HttpClient::_startThread() {
 
         HttpClient* client = static_cast<HttpClient*>(userData);
         CURLM* handle = static_cast<CURLM*>(client->_pHandle);
+
+        auto _shouldContinue = [&](int runningRequests) -> bool {
+            if(runningRequests > 0) return true;
+
+            auto lock = client->_mRequestMutex.frameLock();
+            if(client->_mQueuedRequests > 0) return true;
+
+            client->_mPaths.popTo(0);
+            return false;
+        };
 
         int runningRequests = 0;
         do {
@@ -393,7 +414,7 @@ nbl::Result nbl::HttpClient::_startThread() {
                 }
             }
 
-        } while(runningRequests > 0 || client->_mQueuedRequests > 0);
+        } while(_shouldContinue(runningRequests));
 
         return 0;
     }, this, &_mReaderThread);
