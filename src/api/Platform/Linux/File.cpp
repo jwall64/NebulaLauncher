@@ -253,8 +253,12 @@ void nbl::FolderIterator::_close() {
     ::closedir(static_cast<DIR*>(_mHandle));
 }
 
-void nbl::FolderIterator::rewind() {
+nbl::Result nbl::FolderIterator::rewind() {
+    if(_mHandle == nullptr) {
+        return Result::INVALID_STATE;
+    }
     ::rewinddir(static_cast<DIR*>(_mHandle));
+    return Result::SUCCESS;
 }
 
 

@@ -106,7 +106,7 @@ Item {
                 visible: root.width > 600
                 verticalAlignment: Qt.AlignVCenter
                 font.family: Theme.font
-                font.bold: true
+                font.variableAxes: { "wght": 700 }
                 font.pixelSize: 24
                 color: Theme.colors.text
             }

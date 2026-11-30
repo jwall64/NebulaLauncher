@@ -107,7 +107,7 @@ Item {
                 text: "INSTALL"
                 font.family: Theme.font
                 font.pixelSize: 28
-                font.bold: true
+                font.variableAxes: { "wght": 700 }
                 color: Theme.colors.textOnAccent
             }
         }
@@ -130,7 +130,7 @@ Item {
                 text: "LAUNCH"
                 font.family: Theme.font
                 font.pixelSize: 28
-                font.bold: true
+                font.variableAxes: { "wght": 700 }
                 color: Theme.colors.textOnAccent
             }
         }
@@ -153,7 +153,7 @@ Item {
                 text: "STOP"
                 font.family: Theme.font
                 font.pixelSize: 28
-                font.bold: true
+                font.variableAxes: { "wght": 700 }
                 color: Theme.colors.textOnAccent
             }
         }

@@ -83,7 +83,7 @@ nbl::Result nbl::DynamicLibrary::load(StringView path, DynamicLibrary* outLibrar
         NBL_CHECK(nbl::StringBuilder::nullTerminate(path, &path, &frame));
     }
 
-    void* handle = ::dlopen(zPath.data(), RTLD_LAZY);
+    void* handle = ::dlopen(path.data(), RTLD_LAZY);
     if(handle == nullptr) {
         nbl::log(nbl::LogLevel::ERROR, "Failed to load library: ", path, " (", dlerror(), ")");
         return nbl::Result::IO_ERROR;
