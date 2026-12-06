@@ -36,25 +36,13 @@ nbl::Result nbl::mc::downloadLibraries(DownloadManager* client, StringView libra
         }
 
         StringView name = ele.asObject().getString("name");
-        if(ele.asObject().has("rules")) {
-            bool canUse = true;
-            for(const JsonElement& ruleEle : ele.asObject().getArray("rules")) {
-                if(ruleEle.type() != JsonType::OBJECT) continue;
-
-                Rule rule;
-                NBL_CHECK(Rule::parse(ruleEle.asObject(), &rule));
-
-                if(!rule.canUse(OsInfo::current(), features)) {
-                    canUse = false; 
-                    break;
-                }
-            }
-            if(!canUse) return nbl::Result::SUCCESS;
+        if(ele.asObject().has("rules") && !rulesAllow(ele.asObject().getArray("rules"), OsInfo::current(), features)) {
+            return nbl::Result::SUCCESS;
         }
 
-        StringView path;
-        StringView sha1;
-        StringView url;
+        StringView path{};
+        StringView sha1{};
+        StringView url{};
 
         AllocationFrame frame(Arena::threadLocal());
 
@@ -139,20 +127,8 @@ nbl::Result nbl::mc::verifyStrict(StringView libraryFolder, const VersionRef& re
         if(ele.type() != JsonType::OBJECT) return nbl::Result::FORMAT_ERROR;
 
         StringView name = ele.asObject().getString("name");
-        if(ele.asObject().has("rules")) {
-            bool canUse = true;
-            for(const JsonElement& ruleEle : ele.asObject().getArray("rules")) {
-                if(ruleEle.type() != JsonType::OBJECT) continue;
-
-                Rule rule;
-                NBL_CHECK(Rule::parse(ruleEle.asObject(), &rule));
-
-                if(!rule.canUse(OsInfo::current(), features)) {
-                    canUse = false; 
-                    break;
-                }
-            }
-            if(!canUse) return nbl::Result::SUCCESS;
+        if(ele.asObject().has("rules") && ! rulesAllow(ele.asObject().getArray("rules"), OsInfo::current(), features)) {
+            return nbl::Result::SUCCESS;
         }
 
         JsonObject artifact = ele.asObject().getObject("downloads").getObject("artifact");

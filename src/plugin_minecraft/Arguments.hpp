@@ -94,11 +94,9 @@ struct Rule {
     static Result parse(JsonObject obj, Rule* out);
     bool matches(OsInfo os, FeatureSet features);
 
-    inline bool canUse(OsInfo os, FeatureSet features) {
-        return matches(os, features) == (action == RuleAction::ALLOW);
-    }
-
 };
+
+bool rulesAllow(JsonArray rules, OsInfo os, FeatureSet features);
 
 
 Result appendArgs(const VersionRef& ref, StringView args, StringBuilder* command, Span<Placeholder> placeholders, FeatureSet features);

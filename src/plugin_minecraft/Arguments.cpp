@@ -172,8 +172,7 @@ nbl::mc::OsInfo nbl::mc::OsInfo::current() {
 
 nbl::Result nbl::mc::Rule::parse(JsonObject obj, Rule* out) {
 
-    RuleAction action;
-    NBL_CHECK(parseRuleAction(obj.getString("action"), &action));
+    NBL_CHECK(parseRuleAction(obj.getString("action"), &out->action));
 
     JsonObject osObj = obj.getObject("os");
     if(osObj.has("name")) {
@@ -263,20 +262,8 @@ nbl::Result nbl::mc::appendArgs(const VersionRef& ref, StringView args, StringBu
             command->append("\"");
         } else if(ele.type() == JsonType::OBJECT) {
 
-            if(ele.asObject().has("rules")) {
-                bool canUse = true;
-                JsonArray arr = ele.asObject().getArray("rules");
-                for(JsonElement& rule : arr) {
-                    if(rule.type() != JsonType::OBJECT) return nbl::Result::FORMAT_ERROR;
-                    Rule r;
-                    NBL_CHECK(Rule::parse(rule.asObject(), &r));
-
-                    if(!r.canUse(OsInfo::current(), features)) {
-                        canUse = false;
-                        break;
-                    }
-                }
-                if(!canUse) return nbl::Result::SUCCESS;
+            if(ele.asObject().has("rules") && !rulesAllow(ele.asObject().getArray("rules"), OsInfo::current(), features)) {
+                return nbl::Result::SUCCESS;
             }
 
             const JsonElement* value = ele.asObject().get("value");
@@ -302,3 +289,29 @@ nbl::Result nbl::mc::appendArgs(const VersionRef& ref, StringView args, StringBu
     });
 
 }
+
+bool nbl::mc::rulesAllow(JsonArray rules, OsInfo os, FeatureSet features) {
+
+    if(rules.count == 0) {
+        return true;
+    }
+
+    bool allowed = false;
+    for(const JsonElement& ruleEle : rules) {
+        if(ruleEle.type() != JsonType::OBJECT) continue;
+
+        Rule rule{};
+        nbl::Result res = Rule::parse(ruleEle.asObject(), &rule);
+        if(res.error()) {
+            NBL_ERROR("Error parsing rule: ", ruleEle);
+            return false;
+        }
+
+        if(rule.matches(OsInfo::current(), features)) {
+            allowed = rule.action == RuleAction::ALLOW;
+        }
+    }
+
+    return allowed;
+}
+
