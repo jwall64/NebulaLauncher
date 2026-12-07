@@ -51,7 +51,7 @@ nbl::Result nbl::mc::downloadSkinHead(StringView skinFolder, StringView url, Htt
     u8 outputData[8 * 8 * 4]{};
 
     int width, height, channels;
-    u8* data = stbi_load_from_memory(buf, frame.index(), &width, &height, &channels, 4);
+    u8* data = stbi_load_from_memory(buf, reinterpret_cast<usize>(frame.end()) - reinterpret_cast<usize>(buf), &width, &height, &channels, 4);
 
     if(channels != 4 || width != 64 || height < 32) {
         stbi_image_free(data);

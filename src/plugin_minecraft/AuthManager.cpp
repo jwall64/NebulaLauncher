@@ -37,10 +37,10 @@ nbl::Result _finishLogin(nbl::PluginContext* context, nbl::HttpClient& client, n
     nbl::StringView refreshToken = values[3].stringValue.raw;
 
     {
-        nbl::StringView tokenField;
+        nbl::StringView tokenField{};
         NBL_CHECK(nbl::StringBuilder(&frame).append("d=").append(accessToken).build(&tokenField));
 
-        nbl::StringView payload;
+        nbl::StringView payload{};
         nbl::StringBuilder payloadBuilder(&frame);
 
         NBL_CHECK(nbl::JsonWriter(payloadBuilder)
@@ -63,7 +63,7 @@ nbl::Result _finishLogin(nbl::PluginContext* context, nbl::HttpClient& client, n
         };
 
         void* outputBegin = frame.end();
-        client.makePostRequest("https://user.auth.xboxlive.com/user/authenticate", payload, frame.writer(), { .headers = headers });
+        NBL_CHECK(client.makePostRequest("https://user.auth.xboxlive.com/user/authenticate", payload, frame.writer(), { .headers = headers }));
 
         u32 numFailures = 0;
         client.awaitAll(&numFailures);
@@ -113,7 +113,7 @@ nbl::Result _finishLogin(nbl::PluginContext* context, nbl::HttpClient& client, n
         };
 
         void* outputBegin = frame.end();
-        client.makePostRequest("https://xsts.auth.xboxlive.com/xsts/authorize", payload, frame.writer(), { .headers = headers });
+        NBL_CHECK(client.makePostRequest("https://xsts.auth.xboxlive.com/xsts/authorize", payload, frame.writer(), { .headers = headers }));
 
         u32 numFailures = 0;
         client.awaitAll(&numFailures);
@@ -152,7 +152,7 @@ nbl::Result _finishLogin(nbl::PluginContext* context, nbl::HttpClient& client, n
         };
 
         void* outputBegin = frame.end();
-        client.makePostRequest("https://api.minecraftservices.com/authentication/login_with_xbox", payload, frame.writer(), { .headers = headers });
+        NBL_CHECK(client.makePostRequest("https://api.minecraftservices.com/authentication/login_with_xbox", payload, frame.writer(), { .headers = headers }));
 
         u32 numFailures = 0;
         client.awaitAll(&numFailures);
@@ -192,7 +192,7 @@ nbl::Result _finishLogin(nbl::PluginContext* context, nbl::HttpClient& client, n
             nbl::HttpHeader { .name = "Authorization", .value = tokenField }
         };
 
-        client.makeRequest("https://api.minecraftservices.com/minecraft/profile", frame.writer(), { .headers = headers });
+        NBL_CHECK(client.makeRequest("https://api.minecraftservices.com/minecraft/profile", frame.writer(), { .headers = headers }));
 
         u32 numFailures = 0;
         client.awaitAll(&numFailures);
@@ -270,7 +270,7 @@ nbl::Result nbl::mc::login(nbl::PluginContext* context, Span<FieldValue> values,
     NBL_CHECK(HttpClient::create(
         1,1,0,1, 
         &client, 
-        nbl::HttpClientFlag::CREATE_FILE_PARENTS
+        nbl::HttpClientFlag::CREATE_FILE_PARENTS | nbl::HttpClientFlag::REFERENCE_POST_DATA
     ));
 
     StringView payload;
@@ -288,7 +288,7 @@ nbl::Result nbl::mc::login(nbl::PluginContext* context, Span<FieldValue> values,
         nbl::HttpHeader { .name = "x-xbl-contract-version", .value = "1" }
     };
     void* outputBegin = frame.end();
-    client.makePostRequest("https://login.live.com/oauth20_token.srf", payload, frame.writer(), { .headers = headers });
+    NBL_CHECK(client.makePostRequest("https://login.live.com/oauth20_token.srf", payload, frame.writer(), { .headers = headers }));
 
     u32 numFailures = 0;
     client.awaitAll(&numFailures);
@@ -362,11 +362,11 @@ nbl::Result nbl::mc::refresh(nbl::PluginContext* context, const OnlineAccount& a
     NBL_CHECK(HttpClient::create(
         1,1,0,1, 
         &client, 
-        nbl::HttpClientFlag::CREATE_FILE_PARENTS
+        nbl::HttpClientFlag::CREATE_FILE_PARENTS | nbl::HttpClientFlag::REFERENCE_POST_DATA
     ));
 
     void* outputBegin = frame.end();
-    client.makePostRequest("https://login.live.com/oauth20_token.srf", payload, frame.writer(), { .headers = headers });
+    NBL_CHECK(client.makePostRequest("https://login.live.com/oauth20_token.srf", payload, frame.writer(), { .headers = headers }));
 
     u32 numFailures = 0;
     client.awaitAll(&numFailures);
@@ -386,15 +386,15 @@ nbl::Result nbl::mc::refresh(nbl::PluginContext* context, const OnlineAccount& a
     StringView token = response.asObject().getString("access_token");
     StringView newRefreshToken = response.asObject().getString("refresh_token");
 
-    if(token.length() == 0 || refreshToken.length() == 0) {
+    if(token.length() == 0 || newRefreshToken.length() == 0) {
         NBL_WARN("Xbox Live sent invalid response: ", response.asObject());
         return nbl::Result::FORMAT_ERROR;
     }
 
 
-    values[3].stringValue.set(refreshToken);
+    values[3].stringValue.set(newRefreshToken);
 
-    StringView skinFolder;
+    StringView skinFolder{};
     NBL_CHECK(StringBuilder(&frame).append(getTempDirectory()).append("/nbl_skin").buildNullTerminated(&skinFolder));
 
     return _finishLogin(context, client, values, token, skinFolder, tracker);

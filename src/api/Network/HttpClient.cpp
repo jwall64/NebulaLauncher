@@ -191,7 +191,11 @@ nbl::Result nbl::HttpClient::_setupConnection(StringView url, _ActiveRequest* re
     AllocationFrame frame(Arena::threadLocal());
 
     if(!url.nullTerminated()) {
-        NBL_CHECK(StringBuilder::nullTerminate(url, &url, &frame));
+        Result res = StringBuilder::nullTerminate(url, &url, &frame);
+        if(res.error()) {
+            curl_easy_cleanup(easyHandle);
+            return res;
+        }
     }
 
     curl_easy_setopt(easyHandle, CURLOPT_WRITEFUNCTION, _writeCallback);
@@ -223,7 +227,20 @@ nbl::Result nbl::HttpClient::_setupConnection(StringView url, _ActiveRequest* re
         if(_mFlags & HttpClientFlag::REFERENCE_POST_DATA) {
             curl_easy_setopt(easyHandle, CURLOPT_POSTFIELDS, postStr.data());
         } else {
-            StringBuilder(&_mPaths).append(postStr).build(&postStr);
+
+            if(_mPaths.begin() == nullptr) {
+                Result res = nbl::Arena::create(_mRequests.capacity() * 4096U, &_mPaths);
+                if(res.error()) {
+                    curl_easy_cleanup(easyHandle);
+                    return res;
+                }
+            }
+
+            Result res = StringBuilder(&_mPaths).append(postStr).build(&postStr);
+            if(res.error()) {
+                curl_easy_cleanup(easyHandle);
+                return res;
+            }
             curl_easy_setopt(easyHandle, CURLOPT_POSTFIELDS, postStr.data());
         }
     }
@@ -236,11 +253,16 @@ nbl::Result nbl::HttpClient::_setupConnection(StringView url, _ActiveRequest* re
                 return nbl::Result::INVALID_ARGUMENT;
 
             StringView headerStr;
-            NBL_CHECK(nbl::StringBuilder(&frame)
+            Result res = nbl::StringBuilder(&frame)
                 .append(header.name)
                 .append(": ")
                 .append(header.value)
-                .buildNullTerminated(&headerStr));
+                .buildNullTerminated(&headerStr);
+            if(res.error()) {
+                curl_slist_free_all(list);
+                curl_easy_cleanup(easyHandle);
+                return res;
+            }
 
             list = curl_slist_append(list, headerStr.data());
         }
@@ -259,7 +281,14 @@ nbl::Result nbl::HttpClient::_setupConnection(StringView url, _ActiveRequest* re
 
     _mAllDone.increment();
 
-    NBL_CHECK(_startThread());
+    nbl::Result res = _startThread();
+    if(res.error()) {
+        if(req->headers) {
+            curl_slist_free_all(static_cast<curl_slist*>(req->headers));
+        }
+        curl_easy_cleanup(easyHandle);
+        return res;
+    }
 
     return nbl::Result::SUCCESS;
 }
